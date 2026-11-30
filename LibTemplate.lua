@@ -2,7 +2,7 @@
 -- 1) Put DialogueLib.lua on GitHub (raw link) OR save it in your executor's workspace folder
 -- 2) Load it with ONE of these:
 
-local Dialogue = loadstring(game:HttpGet("https://raw.githubusercontent.com/YOURNAME/YOURREPO/main/DialogueLib.lua"))()
+local Dialogue = loadstring(game:HttpGet("https://raw.githubusercontent.com/Serozzz/Aquatic/refs/heads/main/LibV1.lua"))()
 -- local Dialogue = loadstring(readfile("DialogueLib.lua"))()
 
 ----------------------------------------------------------------
