@@ -7,7 +7,7 @@ local TextService = game:GetService("TextService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local DialogueGui = game:GetObjects("rbxassetid://95529542438266")[1].CUSTOM_DIALOGUE
+local DialogueGui = game:GetObjects("rbxassetid://74714833540240")[1].CUSTOM_DIALOGUE
 
 ----------------------------------------------------------------
 -- SETTINGS (change these)
