@@ -7,7 +7,7 @@ local TextService = game:GetService("TextService")
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
-local DialogueGui = game:GetObjects("rbxassetid://74714833540240")[1].CUSTOM_DIALOGUE
+local DialogueGui = game:GetObjects("rbxassetid://95529542438266")[1].CUSTOM_DIALOGUE
 
 ----------------------------------------------------------------
 -- SETTINGS (change these)
@@ -93,5 +93,5 @@ end
 ----------------------------------------------------------------
 -- YOUR DIALOGUES (edit this part)
 ----------------------------------------------------------------
-Say("Domain Expansion...")
-Say("Unlimited Void.", Color3.new(1, 0, 0), 2)
+Say("Domain Expansion..."), Color3.new(133, 212, 230)
+Say("Unlimited Void.", Color3.new(22, 11, 51), 2)
