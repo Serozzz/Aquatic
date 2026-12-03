@@ -106,6 +106,23 @@ MainTab:Button({
     end,
 })
 
+local lobbyPlaceId = 3851622790 -- Break In story house PlaceId
+
+queue_on_teleport([[
+    if not game:IsLoaded() then
+        game.Loaded:Wait()
+    end
+
+    if game.PlaceId == ]] .. lobbyPlaceId .. [[ then
+        local player = game:GetService("Players").LocalPlayer
+        local character = player.Character or player.CharacterAdded:Wait()
+
+        print("Loaded into Break In Lobby! PlaceId:", game.PlaceId)
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/Serozzz/Aquatic/refs/heads/main/Lunarlia%20Break%20In%20Loader"))()
+    end
+]])
+
+
 WindUI:Notify({
     Title = "Loaded",
     Content = "Loaded Main Game Version",
