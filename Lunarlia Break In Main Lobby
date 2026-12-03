@@ -1,1 +1,37 @@
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
 
+local Window = WindUI:CreateWindow({
+    Title = "Lunarlia | Break In",
+    Author = "By Seroz",
+    Folder = "Lunarlia",
+    Size = UDim2.fromOffset(580, 460),
+    Icon = "rbxassetid://138234690869720",
+    Background = "rbxassetid://106387220207968",
+    BackgroundImageTransparency = 0.15,
+    Transparent = true,
+    Theme = "Dark",
+})
+
+User = {
+        Enabled = true,
+        Anonymous = false,
+        Callback = function()
+            print("clicked")
+        end,
+    },
+
+local MainTab = Window:Tab({
+    Title = "Main",
+    Icon = "house", -- Lucide icon name or rbxassetid://
+})
+
+
+
+WindUI:Notify({
+    Title = "Loaded",
+    Content = "Loaded Lobby Version",
+    Icon = "check",
+    Duration = 4,
+})
+
+MainTab:Select()
