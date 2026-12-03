@@ -12,12 +12,6 @@ local Window = WindUI:CreateWindow({
     Theme = "Dark",
 })
 
-Window:Tag({
-    Title = "Lobby",
-    Icon = "info",
-    Color = Color3.fromHex("#32CD32"),
-    Radius = 0.5, -- from 0 to 1
-
 local MainTab = Window:Tab({
     Title = "Main",
     Icon = "house", -- Lucide icon name or rbxassetid://
@@ -43,7 +37,7 @@ MainTab:Button({
 
 MainTab:Button({
     Title = "The Officer",
-    Desc = "Will protect the others at all costs. (Arg: Gun)",
+    Desc = "Will protect other players at all costs. (Arg: Gun)",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("Gun")
