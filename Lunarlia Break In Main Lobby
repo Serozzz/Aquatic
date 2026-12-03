@@ -34,7 +34,7 @@ MainTab:Space()
 
 MainTab:Button({
     Title = "Swat",
-    Desc = "Arg: SwatGun",
+    Desc = "Should not be messed with. (Arg: SwatGun)",
     Locked = false, -- Set true to disable clicking
     Callback = function()
          game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("SwatGun")
@@ -42,13 +42,23 @@ MainTab:Button({
 })
 
 MainTab:Button({
-    Title = "random kid",
-    Desc = "Executes a one-time action",
+    Title = "The Officer",
+    Desc = "Will protect the others at all costs. (Arg: Gun)",
     Locked = false, -- Set true to disable clicking
     Callback = function()
-        print("Button pressed!")
+        game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("Gun")
     end,
 })
+
+MainTab:Button({
+    Title = "The Fighter",
+    Desc = "Is not afraid of bad guys. (Arg: Sword)",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("Sword")
+    end,
+})
+
 
 WindUI:Notify({
     Title = "Loaded",
