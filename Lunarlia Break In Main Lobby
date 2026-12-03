@@ -1,7 +1,6 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
 
-local GiveToolEvent = RemoteEvents:WaitForChild("GiveTool")
 local OutsideRoleEvent = RemoteEvents:WaitForChild("OutsideRole")
 
 local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
