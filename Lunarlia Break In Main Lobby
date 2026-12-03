@@ -32,6 +32,15 @@ local MainTab = Window:Tab({
     Icon = "house", -- Lucide icon name or rbxassetid://
 })
 
+local Section = MainTab:Section({
+    Title = "Roles",
+    TextXAlignment = "Left",
+    TextSize = 37,
+})
+
+MainTab:Divider()
+MainTab:Space()
+
 MainTab:Button({
     Title = "Swat",
     Desc = "Arg: SwatGun",
