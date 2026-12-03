@@ -1,0 +1,116 @@
+local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+
+local Window = WindUI:CreateWindow({
+    Title = "Lunarlia | Break In",
+    Author = "By Seroz",
+    Folder = "Lunarlia",
+    Size = UDim2.fromOffset(580, 460),
+    Icon = "rbxassetid://138234690869720",
+    Background = "rbxassetid://106387220207968",
+    BackgroundImageTransparency = 0.15,
+    Transparent = true,
+    Theme = "Dark",
+})
+
+local MainTab = Window:Tab({
+    Title = "Main",
+    Icon = "house", -- Lucide icon name or rbxassetid://
+})
+
+local Section = MainTab:Section({
+    Title = "Items",
+    TextXAlignment = "Left",
+    TextSize = 37,
+})
+
+MainTab:Divider()
+MainTab:Space()
+
+
+
+MainTab:Divider()
+MainTab:Space()
+
+local Section = MainTab:Section({
+    Title = "Weapons",
+    TextXAlignment = "Left",
+    TextSize = 32,
+})
+
+MainTab:Divider()
+MainTab:Space()
+
+MainTab:Button({
+    Title = "Linked Sword",
+    Desc = "Weapon | Arg: LinkedSword",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        game.ReplicatedStorage.RemoteEvents.GiveTool:FireServer("LinkedSword")
+    end,
+})
+
+MainTab:Button({
+    Title = "Bat",
+    Desc = "Weapon | Arg: Bat",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        game.ReplicatedStorage.RemoteEvents.GiveTool:FireServer("Bat")
+    end,
+})
+
+MainTab:Button({
+    Title = "Hammer",
+    Desc = "Weapon | Arg: Hammer & true",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        local A_1 = true
+        local A_2 = "Hammer"
+        local HammerEvent = game:GetService("ReplicatedStorage").RemoteEvents.BasementWeapon
+        HammerEvent:FireServer(A_1, A_2)
+    end,
+})
+
+MainTab:Button({
+    Title = "Pitchfork",
+    Desc = "weapon, experimental",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        local A_1 = true
+        local A_2 = "Pitchfork"
+        local PitchforkEvent = game:GetService("ReplicatedStorage").RemoteEvents.BasementWeapon
+        PitchforkEvent:FireServer(A_1, A_2)
+    end,
+})
+
+MainTab:Button({
+    Title = "Crowbar",
+    Desc = "weapon, experimental",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        local A_1 = true
+        local A_2 = "Crowbar"
+        local CrowbarEvent = game:GetService("ReplicatedStorage").RemoteEvents.BasementWeapon
+        CrowbarEvent:FireServer(A_1, A_2)
+    end,
+})
+
+MainTab:Button({
+    Title = "Wrench",
+    Desc = "weapon, experimental",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        local A_1 = true
+        local A_2 = "Wrench"
+        local WrenchEvent = game:GetService("ReplicatedStorage").RemoteEvents.BasementWeapon
+        WrenchEvent:FireServer(A_1, A_2)
+    end,
+})
+
+WindUI:Notify({
+    Title = "Loaded",
+    Content = "Loaded Main Game Version",
+    Icon = "check",
+    Duration = 4,
+})
+
+MainTab:Select()
