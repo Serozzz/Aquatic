@@ -12,6 +12,13 @@ local Window = WindUI:CreateWindow({
     Theme = "Dark",
 })
 
+Window:Tag({
+    Title = "Lobby",
+    Icon = "github",
+    Color = Color3.fromHex("#32CD32"),
+    Radius = 0, -- from 0 to 13
+})
+
 User = {
         Enabled = true,
         Anonymous = false,
