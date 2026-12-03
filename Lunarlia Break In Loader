@@ -1,7 +1,7 @@
 if game.PlaceId == (3851622790) then -- Break In Story Lobby
-    .
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/Serozzz/Aquatic/refs/heads/main/Lunarlia%20Break%20In%20Main%20Lobby"))()
 elseif game.PlaceId == (4620170611) then -- Break In Story Main
-    .
+    loadstring(game:HttpGet("https://raw.githubusercontent.com/Serozzz/Aquatic/refs/heads/main/Lunarlia%20Break%20In%20Main%20Game"))()
 else
     game.StarterGui:SetCore(
         "SendNotification",
