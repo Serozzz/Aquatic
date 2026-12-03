@@ -1,8 +1,3 @@
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RemoteEvents = ReplicatedStorage:WaitForChild("RemoteEvents")
-
-local OutsideRoleEvent = RemoteEvents:WaitForChild("OutsideRole")
-
 local WindUI = loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
 
 local Window = WindUI:CreateWindow({
@@ -37,32 +32,22 @@ local MainTab = Window:Tab({
     Icon = "house", -- Lucide icon name or rbxassetid://
 })
 
--- Maps the dropdown display name to the exact string the server expects
-local RoleArgs = {
-    ["Swat"] = "SwatGun",
-    ["Fighter"] = "Bat"
-}
-
--- 1. Single-select Dropdown
-local RoleDropdown = Tab:Dropdown({
-    Title = "Select Role",
-    Values = { "Swat", "Fighter" },
-    Value = SelectedChoice,
-    Multi = false,
-    Callback = function(option)
-        SelectedChoice = option
-    end
+MainTab:Button({
+    Title = "Swat",
+    Desc = "Arg: SwatGun",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+         game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("SwatGun")
+    end,
 })
 
--- 2. Button to fire the RemoteEvent
-Tab:Button({
-    Title = "Get Role",
+MainTab:Button({
+    Title = "random kid",
+    Desc = "Executes a one-time action",
+    Locked = false, -- Set true to disable clicking
     Callback = function()
-        local arg = RoleArgs[SelectedChoice]
-        if arg then
-            OutsideRoleEvent:FireServer(arg, true)
-        end
-    end
+        print("Button pressed!")
+    end,
 })
 
 WindUI:Notify({
