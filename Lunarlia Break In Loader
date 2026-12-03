@@ -1,0 +1,13 @@
+if game.PlaceId == (3851622790) then -- Break In Story Lobby
+    .
+elseif game.PlaceId == (4620170611) then -- Break In Story Main
+    .
+else
+    game.StarterGui:SetCore(
+        "SendNotification",
+        {
+            Title = "wrong game bro",
+            Text = "its break in script"
+        }
+    )
+end
