@@ -28,7 +28,7 @@ MainTab:Space()
 
 MainTab:Button({
     Title = "Swat",
-    Desc = "Should not be messed with. (Arg: SwatGun)",
+    Desc = "Should not be messed with. | Arg: SwatGun",
     Locked = false, -- Set true to disable clicking
     Callback = function()
          game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("SwatGun")
@@ -37,7 +37,7 @@ MainTab:Button({
 
 MainTab:Button({
     Title = "The Officer",
-    Desc = "Will protect other players at all costs. (Arg: Gun)",
+    Desc = "Will protect other players at all costs. | Arg: Gun",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("Gun")
@@ -46,7 +46,7 @@ MainTab:Button({
 
 MainTab:Button({
     Title = "The Fighter",
-    Desc = "Is not afraid of bad guys. (Arg: Sword)",
+    Desc = "Is not afraid of bad guys. | Arg: Sword",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         game.ReplicatedStorage.RemoteEvents.OutsideRole:FireServer("Sword")
