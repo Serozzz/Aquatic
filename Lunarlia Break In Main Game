@@ -60,7 +60,7 @@ MainTab:Button({
 
 MainTab:Button({
     Title = "Hammer",
-    Desc = "Weapon | Arg: Hammer & true",
+    Desc = "Weapon | Args: true & Hammer",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         local A_1 = true
@@ -72,7 +72,7 @@ MainTab:Button({
 
 MainTab:Button({
     Title = "Pitchfork",
-    Desc = "weapon, experimental",
+    Desc = "Weapon | Args: true & Pitchfork",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         local A_1 = true
@@ -84,7 +84,7 @@ MainTab:Button({
 
 MainTab:Button({
     Title = "Crowbar",
-    Desc = "weapon, experimental",
+    Desc = "Weapon | Args: true & Crowbar",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         local A_1 = true
@@ -96,7 +96,7 @@ MainTab:Button({
 
 MainTab:Button({
     Title = "Wrench",
-    Desc = "weapon, experimental",
+    Desc = "Weapon | Args: true & Wrench",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         local A_1 = true
