@@ -122,6 +122,17 @@ queue_on_teleport([[
     end
 ]])
 
+MainTab:Button({
+    Title = "Icebreaker",
+    Desc = "Executes a one-time action",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        local A_1 = true
+        local A_2 = "Icebreaker"
+        local IceBreakerEvent = game:GetService("ReplicatedStorage").RemoteEvents.AtticWeapon
+        IceBreakerEvent:FireServer(A_1, A_2)
+    end,
+})
 
 WindUI:Notify({
     Title = "Loaded",
