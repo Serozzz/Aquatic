@@ -26,7 +26,32 @@ local Section = MainTab:Section({
 MainTab:Divider()
 MainTab:Space()
 
+MainTab:Button({
+    Title = "Chips",
+    Desc = "Food | Arg: Chips",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        game.ReplicatedStorage.RemoteEvents.GiveTool:FireServer("Chips")
+    end,
+})
 
+MainTab:Button({
+    Title = "Medkit",
+    Desc = "Utilities | Arg: MedKit",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        game.ReplicatedStorage.RemoteEvents.GiveTool:FireServer("MedKit")
+    end,
+})
+
+MainTab:Button({
+    Title = "Bloxy Cola",
+    Desc = "Food/Drink | Arg: BloxyCola",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        game.ReplicatedStorage.RemoteEvents.GiveTool:FireServer("BloxyCola")
+    end,
+})
 
 MainTab:Divider()
 MainTab:Space()
@@ -124,13 +149,25 @@ queue_on_teleport([[
 
 MainTab:Button({
     Title = "Icebreaker",
-    Desc = "Executes a one-time action",
+    Desc = "Weapon | Args: true & Breaker",
     Locked = false, -- Set true to disable clicking
     Callback = function()
         local A_1 = true
-        local A_2 = "Icebreaker"
-        local IceBreakerEvent = game:GetService("ReplicatedStorage").RemoteEvents.AtticWeapon
+        local A_2 = "Breaker"
+        local IceBreakerEvent = game:GetService("ReplicatedStorage").RemoteEvents.BasementWeapon
         IceBreakerEvent:FireServer(A_1, A_2)
+    end,
+})
+
+MainTab:Button({
+    Title = "Broom",
+    Desc = "Weapon | Args: true & Broom",
+    Locked = false, -- Set true to disable clicking
+    Callback = function()
+        local A_1 = true
+        local A_2 = "breaker"
+        local BroomEvent = game:GetService("ReplicatedStorage").RemoteEvents.BasementWeapon
+        BroomEvent:FireServer(A_1, A_2)
     end,
 })
 
