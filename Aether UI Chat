@@ -1,0 +1,48 @@
+local Lib = loadstring(game:HttpGet("https://raw.githubusercontent.com/jaylensotufffff/aether-ui-release-v1.00/main/library.lua"))()
+
+Lib:CreateWindow({
+    Title = "Chat | @.seroz",
+    Subtitle = "Chat only for aether ui",
+    Icon = "house",
+    Folder = "Aether",
+})
+
+Lib:CreateChat()
+task.wait(0.2)
+
+local chat = Lib.Panels.Chat
+if chat then
+    chat.Moved = true   -- detach from main window
+    chat:Set(true)      -- open chat
+end
+
+Lib.Panels.Window:Set(false)
+Lib.ToggleKey = Enum.KeyCode.Unknown
+if Lib.MobileButton then Lib.MobileButton:Destroy() Lib.MobileButton = nil end
+
+local btn = Instance.new("TextButton")
+btn.Name = "ChatToggle"
+btn.Text = ""
+btn.BackgroundColor3 = Color3.fromRGB(21, 21, 26)
+btn.AutoButtonColor = true
+btn.Size = UDim2.fromOffset(36, 36)
+btn.AnchorPoint = Vector2.new(1, 0)
+btn.Position = UDim2.new(1, -60, 0, 10)
+btn.ZIndex = 20
+btn.Parent = Lib.Gui
+
+Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 8)
+local st = Instance.new("UIStroke", btn)
+st.Color = Color3.fromRGB(139, 92, 246)
+st.Transparency = 0.4
+
+Lib.Icon("message-square-text", 20, "Accent", {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    ZIndex = 21,
+    Parent = btn,
+}, "💬")
+
+btn.Activated:Connect(function()
+    if chat then chat:Set(not chat.Enabled) end
+end)
