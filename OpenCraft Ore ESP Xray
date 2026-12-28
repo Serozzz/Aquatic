@@ -1,0 +1,574 @@
+--=====================================================================
+--  Ore X-Ray ESP  ·  Xeno Executor  ·  WindUI
+--  Highlights parts with "ore" in the name inside workspace.OpenCraftWorld
+--
+--  ▸ UI toggle key: RIGHT SHIFT  (change in Settings tab, saved to disk)
+--  ▸ ESP toggle key: unbound by default (Settings tab)
+--  ▸ SETTINGS below is the built-in fallback. If WindUI fails, the script
+--    runs on these values with no UI. Config auto-saves to OreXRay/config.json
+--=====================================================================
+
+local SETTINGS = {
+    Enabled              = false,
+    ShowNames            = false,
+    UseDirectPartName    = false,
+    Mode                 = "Highlight",   -- "Highlight" | "Outline" | "Box"
+    RefreshRate          = 1,
+    MaxDistance          = 0,
+    FillTransparency     = 0.6,
+    OutlineTransparency  = 0,
+    DeepslateDarken      = 0.45,
+    NameSize             = 13,
+    IncludeAncientDebris = true,
+    UiKey                = "RightShift",
+    EspKey               = "None",
+    AutoSave             = true,
+}
+
+--=====================================================================
+
+local Players     = game:GetService("Players")
+local CoreGui     = game:GetService("CoreGui")
+local HttpService = game:GetService("HttpService")
+local UIS         = game:GetService("UserInputService")
+local Workspace   = workspace
+local LocalPlayer = Players.LocalPlayer
+
+local WORLD_NAME    = "OpenCraftWorld"
+local UNKNOWN_COLOR = Color3.fromRGB(255, 0, 255)
+local CONFIG_DIR    = "OreXRay"
+local CONFIG_FILE   = CONFIG_DIR .. "/config.json"
+
+local ORE_DEFS = {
+    ["nethergold"]   = { label = "Nether Gold",    color = Color3.fromRGB(255, 200,  60) },
+    ["netherquartz"] = { label = "Nether Quartz",  color = Color3.fromRGB(240, 232, 220) },
+    ["debris"]       = { label = "Ancient Debris", color = Color3.fromRGB(150,  85,  65) },
+    ["netherite"]    = { label = "Netherite",      color = Color3.fromRGB(120,  80, 110) },
+    ["coal"]         = { label = "Coal",           color = Color3.fromRGB( 70,  70,  78) },
+    ["copper"]       = { label = "Copper",         color = Color3.fromRGB(230, 135,  80) },
+    ["iron"]         = { label = "Iron",           color = Color3.fromRGB(220, 180, 155) },
+    ["gold"]         = { label = "Gold",           color = Color3.fromRGB(255, 215,  45) },
+    ["emerald"]      = { label = "Emerald",        color = Color3.fromRGB( 45, 235,  95) },
+    ["lapis"]        = { label = "Lapis",          color = Color3.fromRGB( 55,  95, 250) },
+    ["redstone"]     = { label = "Redstone",       color = Color3.fromRGB(245,  40,  40) },
+    ["diamond"]      = { label = "Diamond",        color = Color3.fromRGB( 65, 235, 240) },
+    ["quartz"]       = { label = "Quartz",         color = Color3.fromRGB(240, 235, 225) },
+    ["amethyst"]     = { label = "Amethyst",       color = Color3.fromRGB(175, 115, 235) },
+}
+
+local SORTED_KEYS = {}
+for k in pairs(ORE_DEFS) do SORTED_KEYS[#SORTED_KEYS + 1] = k end
+table.sort(SORTED_KEYS, function(a, b) return #a > #b end)
+
+local tracked, connections = {}, {}
+local scanning, Window = false, nil
+
+local ESP_FOLDER = Instance.new("Folder")
+ESP_FOLDER.Name = "OreXRayESP"
+do
+    local ok, hui = pcall(function() return gethui and gethui() end)
+    ESP_FOLDER.Parent = (ok and hui) or CoreGui
+end
+
+-- helpers --------------------------------------------------------------
+local function normalize(s) return (s:lower():gsub("[^%w]", "")) end
+local function world() return Workspace:FindFirstChild(WORLD_NAME) end
+
+local function origin()
+    local cam = Workspace.CurrentCamera
+    if cam then return cam.CFrame.Position end
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    return hrp and hrp.Position or Vector3.zero
+end
+
+local function darken(c, f)
+    return Color3.new(math.clamp(c.R * f, 0, 1), math.clamp(c.G * f, 0, 1), math.clamp(c.B * f, 0, 1))
+end
+
+local function resolve(rawName)
+    local n = normalize(rawName)
+    local deep = n:find("deepslate", 1, true) ~= nil
+
+    if n:find("ore", 1, true) then
+        for _, key in ipairs(SORTED_KEYS) do
+            if n:find(key, 1, true) then
+                local def  = ORE_DEFS[key]
+                local col  = deep and darken(def.color, SETTINGS.DeepslateDarken) or def.color
+                local disp = deep and ("Deepslate " .. def.label) or def.label
+                return key, col, disp
+            end
+        end
+        local col  = deep and darken(UNKNOWN_COLOR, SETTINGS.DeepslateDarken) or UNKNOWN_COLOR
+        local disp = (deep and "Deepslate " or "") .. rawName
+        return "unknown", col, disp
+    end
+
+    if SETTINGS.IncludeAncientDebris and n:find("debris", 1, true) then
+        local def = ORE_DEFS.debris
+        local col = deep and darken(def.color, SETTINGS.DeepslateDarken) or def.color
+        return "debris", col, def.label
+    end
+end
+
+-- config ---------------------------------------------------------------
+local function serialize()
+    local colors, ores = {}, {}
+    for k, v in pairs(ORE_DEFS) do
+        colors[k] = v.color:ToHex()
+        ores[k] = v.enabled ~= false
+    end
+    return HttpService:JSONEncode({ settings = SETTINGS, colors = colors, ores = ores })
+end
+
+local function queueSave()
+    if not SETTINGS.AutoSave or not writefile then return end
+    task.delay(0.6, function()
+        pcall(function()
+            if isfolder and not isfolder(CONFIG_DIR) then makefolder(CONFIG_DIR) end
+            writefile(CONFIG_FILE, serialize())
+        end)
+    end)
+end
+
+local function saveConfig()
+    if not writefile then return false end
+    return (pcall(function()
+        if isfolder and not isfolder(CONFIG_DIR) then makefolder(CONFIG_DIR) end
+        writefile(CONFIG_FILE, serialize())
+    end))
+end
+
+local function loadConfig()
+    if not isfile or not isfile(CONFIG_FILE) then return false end
+    local ok, data = pcall(function() return HttpService:JSONDecode(readfile(CONFIG_FILE)) end)
+    if not ok or type(data) ~= "table" then return false end
+    if type(data.settings) == "table" then
+        for k, v in pairs(data.settings) do
+            if SETTINGS[k] ~= nil and type(v) == type(SETTINGS[k]) then SETTINGS[k] = v end
+        end
+    end
+    if type(data.colors) == "table" then
+        for k, hex in pairs(data.colors) do
+            if ORE_DEFS[k] and type(hex) == "string" then
+                local good, c = pcall(Color3.fromHex, hex)
+                if good then ORE_DEFS[k].color = c end
+            end
+        end
+    end
+    if type(data.ores) == "table" then
+        for k, v in pairs(data.ores) do
+            if ORE_DEFS[k] and type(v) == "boolean" then ORE_DEFS[k].enabled = v end
+        end
+    end
+    return true
+end
+
+-- visuals --------------------------------------------------------------
+local function makeBillboard(part, text, color)
+    local bb = Instance.new("BillboardGui")
+    bb.Name = "OreXRayName"
+    bb.Adornee = part
+    bb.AlwaysOnTop = true
+    bb.LightInfluence = 0
+    bb.MaxDistance = SETTINGS.MaxDistance > 0 and (SETTINGS.MaxDistance * 1.5) or 5000
+    bb.Size = UDim2.fromOffset(150, SETTINGS.NameSize * 2)
+    bb.StudsOffsetWorldSpace = Vector3.new(0, part.Size.Y * 0.5 + 1.2, 0)
+    bb.Parent = ESP_FOLDER
+
+    local label = Instance.new("TextLabel")
+    label.BackgroundTransparency = 1
+    label.Size = UDim2.fromScale(1, 1)
+    label.Font = Enum.Font.GothamBold
+    label.TextScaled = true
+    label.TextColor3 = color
+    label.TextStrokeColor3 = Color3.new(0, 0, 0)
+    label.TextStrokeTransparency = 0.35
+    label.Text = text
+    label.Parent = bb
+    return bb
+end
+
+local function removeEntry(part)
+    local e = tracked[part]
+    if not e then return end
+    if e.visual then e.visual:Destroy() end
+    if e.billboard then e.billboard:Destroy() end
+    tracked[part] = nil
+end
+
+local function createEntry(part, key, color, display)
+    local visual
+    if SETTINGS.Mode == "Box" then
+        visual = Instance.new("BoxHandleAdornment")
+        visual.Name = "OreXRayBox"
+        visual.Adornee = part
+        visual.AlwaysOnTop = true
+        visual.ZIndex = 5
+        visual.Size = part.Size + Vector3.new(0.06, 0.06, 0.06)
+        visual.Color3 = color
+        visual.Transparency = math.clamp(SETTINGS.FillTransparency * 0.75, 0, 1)
+        visual.Parent = ESP_FOLDER
+    else
+        visual = Instance.new("Highlight")
+        visual.Name = "OreXRay"
+        visual.Adornee = part
+        visual.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+        visual.FillColor = color
+        visual.FillTransparency = (SETTINGS.Mode == "Outline") and 1 or SETTINGS.FillTransparency
+        visual.OutlineColor = color
+        visual.OutlineTransparency = SETTINGS.OutlineTransparency
+        visual.Parent = ESP_FOLDER
+    end
+
+    local entry = { visual = visual, key = key }
+    if SETTINGS.ShowNames then
+        entry.billboard = makeBillboard(part, SETTINGS.UseDirectPartName and part.Name or display, color)
+    end
+    tracked[part] = entry
+end
+
+-- scanning -------------------------------------------------------------
+local function tryAdd(part)
+    if tracked[part] then return end
+    local key, color, display = resolve(part.Name)
+    if not key then return end
+    local def = ORE_DEFS[key]
+    if def and def.enabled == false then return end
+    if SETTINGS.MaxDistance > 0 and (part.Position - origin()).Magnitude > SETTINGS.MaxDistance then return end
+    createEntry(part, key, color, display)
+end
+
+local function clearAll()
+    for part in pairs(tracked) do removeEntry(part) end
+end
+
+local function purgeKey(key)
+    for part, e in pairs(tracked) do
+        if e.key == key then removeEntry(part) end
+    end
+end
+
+local function scan()
+    local w = world()
+    if not w then return end
+    for _, d in ipairs(w:GetDescendants()) do
+        if d:IsA("BasePart") and not tracked[d] then tryAdd(d) end
+    end
+end
+
+local function prune()
+    local o = origin()
+    for part in pairs(tracked) do
+        local dead = not part.Parent or not part:IsDescendantOf(Workspace)
+        if not dead and SETTINGS.MaxDistance > 0 then
+            dead = (part.Position - o).Magnitude > SETTINGS.MaxDistance
+        end
+        if dead then removeEntry(part) end
+    end
+end
+
+local function setEnabled(state)
+    SETTINGS.Enabled = state
+    if not state then clearAll() return end
+    if scanning then return end
+    scanning = true
+    task.spawn(function()
+        while SETTINGS.Enabled do
+            scan(); prune()
+            task.wait(math.max(SETTINGS.RefreshRate, 0.2))
+        end
+        scanning = false
+    end)
+end
+
+local function rebuild()
+    clearAll()
+    if SETTINGS.Enabled then scan() end
+end
+
+connections[#connections + 1] = Workspace.DescendantAdded:Connect(function(d)
+    if not SETTINGS.Enabled or not d:IsA("BasePart") then return end
+    local w = world()
+    if w and d:IsDescendantOf(w) then tryAdd(d) end
+end)
+
+connections[#connections + 1] = Workspace.DescendantRemoving:Connect(function(d)
+    if d:IsA("BasePart") then removeEntry(d) end
+end)
+
+-- keys -----------------------------------------------------------------
+local function keyFromName(name)
+    if type(name) ~= "string" or name == "" or name == "None" then return nil end
+    local ok, kc = pcall(function() return Enum.KeyCode[name] end)
+    if ok and kc then return kc end
+end
+
+connections[#connections + 1] = UIS.InputBegan:Connect(function(input, gp)
+    if gp then return end
+    if input.KeyCode == keyFromName(SETTINGS.UiKey) and Window then
+        pcall(function() Window:Toggle() end)
+    end
+    if input.KeyCode == keyFromName(SETTINGS.EspKey) then
+        setEnabled(not SETTINGS.Enabled)
+        queueSave()
+    end
+end)
+
+--=====================================================================
+--  UI
+--=====================================================================
+local function buildUI(WindUI)
+    Window = WindUI:CreateWindow({
+        Title = "Ore X-Ray",
+        Icon = "rbxassetid://10709798949",
+        Author = "by seroz and venice ai",
+        Folder = "OreXRay",
+        Size = UDim2.fromOffset(560, 470),
+        Theme = "Dark",
+        Transparent = true,
+        SideBarWidth = 170,
+        HasOutline = false,
+        Resizable = true,
+        HideSearchBar = true,
+    })
+
+    local sections = {}
+    local function sec(tab, title)
+        local s = tab:Section({ Title = title, Opened = true })
+        sections[#sections + 1] = s
+        return s
+    end
+
+    local EspTab = Window:Tab({ Title = "ESP", Icon = "box" })
+    local SetTab = Window:Tab({ Title = "Settings", Icon = "settings" })
+
+    -- ESP ---------------------------------------------------------------
+    local main = sec(EspTab, "Ores")
+    local master
+    master = main:Toggle({
+        Title = "Enable Ore X-Ray",
+        Value = SETTINGS.Enabled,
+        Callback = function(v) setEnabled(v); queueSave() end,
+    })
+
+    main:Toggle({
+        Title = "Show ore names",
+        Value = SETTINGS.ShowNames,
+        Callback = function(v) SETTINGS.ShowNames = v; rebuild(); queueSave() end,
+    })
+
+    main:Toggle({
+        Title = "Use direct part name",
+        Desc = "Off: custom label (Deepslate Coal) · On: raw part.Name",
+        Value = SETTINGS.UseDirectPartName,
+        Callback = function(v) SETTINGS.UseDirectPartName = v; rebuild(); queueSave() end,
+    })
+
+    local style = sec(EspTab, "Style")
+    style:Dropdown({
+        Title = "Render mode",
+        Values = { "Highlight", "Outline", "Box" },
+        Value = SETTINGS.Mode,
+        Callback = function(v) SETTINGS.Mode = v; rebuild(); queueSave() end,
+    })
+
+    style:Slider({
+        Title = "Fill transparency",
+        Value = { Min = 0, Max = 1, Default = SETTINGS.FillTransparency },
+        Step = 0.05,
+        Callback = function(v) SETTINGS.FillTransparency = v; rebuild(); queueSave() end,
+    })
+
+    style:Slider({
+        Title = "Outline transparency",
+        Value = { Min = 0, Max = 1, Default = SETTINGS.OutlineTransparency },
+        Step = 0.05,
+        Callback = function(v) SETTINGS.OutlineTransparency = v; rebuild(); queueSave() end,
+    })
+
+    style:Slider({
+        Title = "Deepslate darken factor",
+        Value = { Min = 0.1, Max = 1, Default = SETTINGS.DeepslateDarken },
+        Step = 0.05,
+        Callback = function(v) SETTINGS.DeepslateDarken = v; rebuild(); queueSave() end,
+    })
+
+    style:Slider({
+        Title = "Name text size",
+        Value = { Min = 8, Max = 24, Default = SETTINGS.NameSize },
+        Step = 1,
+        Callback = function(v) SETTINGS.NameSize = v; rebuild(); queueSave() end,
+    })
+
+    local range = sec(EspTab, "Range")
+    range:Slider({
+        Title = "Max distance (0 = unlimited)",
+        Value = { Min = 0, Max = 1000, Default = SETTINGS.MaxDistance },
+        Step = 10,
+        Callback = function(v) SETTINGS.MaxDistance = v; prune(); queueSave() end,
+    })
+
+    local colors = sec(EspTab, "Ores & colors")
+    colors:Button({
+        Title = "Show all ores",
+        Callback = function()
+            for _, v in pairs(ORE_DEFS) do v.enabled = true end
+            rebuild(); queueSave()
+        end,
+    })
+    colors:Button({
+        Title = "Hide all ores",
+        Callback = function()
+            for _, v in pairs(ORE_DEFS) do v.enabled = false end
+            clearAll(); queueSave()
+        end,
+    })
+    for _, key in ipairs(SORTED_KEYS) do
+        local def = ORE_DEFS[key]
+        colors:Toggle({
+            Title = def.label,
+            Value = def.enabled ~= false,
+            Callback = function(v)
+                def.enabled = v
+                if v then scan() else purgeKey(key) end
+                queueSave()
+            end,
+        })
+        colors:Colorpicker({
+            Title = "  ↳ color",
+            Default = def.color,
+            Callback = function(c) def.color = c; rebuild(); queueSave() end,
+        })
+    end
+
+    -- Settings ----------------------------------------------------------
+    local keys = sec(SetTab, "Keybinds")
+    pcall(function()
+        keys:Keybind({
+            Title = "Toggle UI",
+            Value = SETTINGS.UiKey,
+            Callback = function(v)
+                if v then SETTINGS.UiKey = tostring(v) end
+                queueSave()
+            end,
+        })
+    end)
+    keys:Input({
+        Title = "Toggle UI key (typed)",
+        Value = SETTINGS.UiKey,
+        Callback = function(text)
+            if keyFromName(text) then SETTINGS.UiKey = text; queueSave() end
+        end,
+    })
+    pcall(function()
+        keys:Keybind({
+            Title = "Toggle ESP",
+            Value = SETTINGS.EspKey,
+            Callback = function(v)
+                if v then SETTINGS.EspKey = tostring(v) end
+                queueSave()
+            end,
+        })
+    end)
+
+    local cfg = sec(SetTab, "Config")
+    cfg:Toggle({
+        Title = "Auto-save settings",
+        Value = SETTINGS.AutoSave,
+        Callback = function(v) SETTINGS.AutoSave = v end,
+    })
+    cfg:Button({
+        Title = "Save config now",
+        Callback = function()
+            local ok = saveConfig()
+            WindUI:Notify({ Title = "Ore X-Ray", Content = ok and "Saved." or "Save failed (no filesystem).", Duration = 2 })
+        end,
+    })
+    cfg:Button({
+        Title = "Load config",
+        Callback = function()
+            local ok = loadConfig()
+            rebuild()
+            if master then pcall(function() master:SetValue(SETTINGS.Enabled) end) end
+            WindUI:Notify({ Title = "Ore X-Ray", Content = ok and "Loaded." or "No config found.", Duration = 2 })
+        end,
+    })
+    cfg:Button({
+        Title = "Reset to defaults",
+        Callback = function()
+            if isfile and isfile(CONFIG_FILE) then pcall(delfile, CONFIG_FILE) end
+            for _, v in pairs(ORE_DEFS) do v.enabled = true end
+            rebuild()
+            WindUI:Notify({ Title = "Ore X-Ray", Content = "Config file removed. Re-execute to get defaults.", Duration = 3 })
+        end,
+    })
+
+    local misc = sec(SetTab, "Scan")
+    misc:Slider({
+        Title = "Refresh interval (s)",
+        Value = { Min = 0.2, Max = 5, Default = SETTINGS.RefreshRate },
+        Step = 0.1,
+        Callback = function(v) SETTINGS.RefreshRate = v; queueSave() end,
+    })
+    misc:Toggle({
+        Title = "Include Ancient Debris",
+        Value = SETTINGS.IncludeAncientDebris,
+        Callback = function(v) SETTINGS.IncludeAncientDebris = v; rebuild(); queueSave() end,
+    })
+    misc:Button({
+        Title = "Rescan now",
+        Callback = function() rebuild() end,
+    })
+
+    local function unload()
+        setEnabled(false)
+        clearAll()
+        if SETTINGS.AutoSave then saveConfig() end
+        for _, c in ipairs(connections) do pcall(function() c:Disconnect() end) end
+        ESP_FOLDER:Destroy()
+        pcall(function() Window:Destroy() end)
+    end
+    sec(SetTab, "Script"):Button({ Title = "Unload", Callback = unload })
+
+    -- make sure nothing is folded shut
+    for _, s in ipairs(sections) do
+        pcall(function() s:Expand() end)
+        pcall(function() s:Open() end)
+    end
+
+    if SETTINGS.Enabled then setEnabled(true) end
+    return Window
+end
+
+--=====================================================================
+--  Boot
+--=====================================================================
+local loaded = loadConfig()
+
+local WindUI
+do
+    local ok, lib = pcall(function()
+        return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
+    end)
+    if ok and type(lib) == "table" then WindUI = lib end
+end
+
+if WindUI then
+    local ok, err = pcall(buildUI, WindUI)
+    if ok then
+        pcall(function()
+            WindUI:Notify({
+                Title = "Ore X-Ray loaded",
+                Content = (loaded and "Config restored. " or "") .. "Press " .. SETTINGS.UiKey .. " to open the UI.",
+                Duration = 5,
+            })
+        end)
+    else
+        warn("[Ore X-Ray] UI build failed, running headless: " .. tostring(err))
+        if SETTINGS.Enabled then setEnabled(true) end
+    end
+else
+    warn("[Ore X-Ray] WindUI unavailable, running on built-in settings.")
+    if SETTINGS.Enabled then setEnabled(true) end
+end
