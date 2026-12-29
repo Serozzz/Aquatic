@@ -24,11 +24,13 @@ local PAGES = {
 }
 -- speed per animation id: 1 = normal, 2 = double, 0.5 = half
 local SPEEDS = {
-	-- [75202452138001] = 1.325,
-  -- [99633345084990] = 0.435,
+	-- [75202452138001] = 1.525,
+	-- [99633345084990] = 0.135,
 }
 local TOGGLE_KEY = Enum.KeyCode.B
 local STOP_WHEN_MOVING = false
+local STOP_KEY = Enum.KeyCode.RightAlt
+local WHEEL_SCALE = 0.75 -- lower = smaller wheel
 --------------------------------------------------------
 
 local SLOT, RADIUS, SIZE = 130, 205, 560
@@ -75,6 +77,16 @@ local wheel = make("Frame", {
 }, gui)
 local scale = make("UIScale", {}, wheel)
 
+-- see-through circle behind the slots
+local disc = make("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.55,
+	ZIndex = 0,
+}, wheel)
+round(disc)
+make("UIStroke", { Color = ACCENT, Thickness = 2, Transparency = 0.8 }, disc)
+
 local hub = make("TextLabel", {
 	AnchorPoint = Vector2.new(0.5, 0.5),
 	Position = UDim2.fromScale(0.5, 0.5),
@@ -92,7 +104,7 @@ local slotFolder = make("Folder", {}, wheel)
 
 local function fitScale()
 	local view = workspace.CurrentCamera.ViewportSize
-	return math.min(1, math.min(view.X, view.Y) / (SIZE + 40))
+	return math.min(1, math.min(view.X, view.Y) / (SIZE + 40)) * WHEEL_SCALE
 end
 
 local function hubText()
@@ -283,7 +295,9 @@ UserInputService.InputBegan:Connect(function(input, typing)
 	if typing then
 		return
 	end
-	if input.KeyCode == TOGGLE_KEY then
+	if input.KeyCode == STOP_KEY then
+		stopEmote()
+	elseif input.KeyCode == TOGGLE_KEY then
 		setOpen(not isOpen)
 	elseif isOpen and #PAGES > 1 then
 		if input.KeyCode == Enum.KeyCode.Q then
