@@ -1,0 +1,302 @@
+-- EmoteWheel (LocalScript) -> StarterPlayer > StarterPlayerScripts
+-- B = open/close, Q/E = change page (if you add more)
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+
+---------------- EDIT YOUR EMOTES HERE ----------------
+local PAGES = {
+	{
+		{ name = "Gangnum Style", id = 71458103403572, loop = true },
+		{ name = "Tenna Dance", id = 75202452138001, loop = true },
+		{ name = "Kemusan Dance", id = 111821486533438, loop = true },
+		{ name = "Dia Delicia", id = 115314801778772, loop = true },
+		{ name = "Assumptions", id = 110314412967907, loop = true },
+		{ name = "Boogie Down", id = 75234854039149, loop = true },
+		{ name = "BirdBrain", id = 99633345084990, loop = true },
+		{ name = "Fun Dance", id = 86242587105200, loop = true },
+	},
+	-- copy the block above to add page 2
+}
+-- speed per animation id: 1 = normal, 2 = double, 0.5 = half
+local SPEEDS = {
+	-- [75202452138001] = 1.325,
+  -- [99633345084990] = 0.435,
+}
+local TOGGLE_KEY = Enum.KeyCode.B
+local STOP_WHEN_MOVING = false
+--------------------------------------------------------
+
+local SLOT, RADIUS, SIZE = 130, 205, 560
+local BG = Color3.fromRGB(18, 18, 22)
+local ACCENT = Color3.fromRGB(255, 255, 255)
+
+local page = 1
+local isOpen = false
+local currentTrack, moveConn
+
+local function make(class, props, parent)
+	local obj = Instance.new(class)
+	for k, v in pairs(props) do
+		obj[k] = v
+	end
+	obj.Parent = parent
+	return obj
+end
+
+local function round(obj)
+	make("UICorner", { CornerRadius = UDim.new(1, 0) }, obj)
+end
+
+local gui = make("ScreenGui", {
+	Name = "EmoteWheel",
+	ResetOnSpawn = false,
+	Enabled = false,
+	DisplayOrder = 10,
+}, player:WaitForChild("PlayerGui"))
+
+-- frees the mouse in first person / shift lock while open
+make("TextButton", {
+	Size = UDim2.fromOffset(0, 0),
+	BackgroundTransparency = 1,
+	Text = "",
+	Modal = true,
+}, gui)
+
+local wheel = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(SIZE, SIZE),
+	BackgroundTransparency = 1,
+}, gui)
+local scale = make("UIScale", {}, wheel)
+
+local hub = make("TextLabel", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(170, 170),
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.2,
+	TextColor3 = ACCENT,
+	Font = Enum.Font.GothamBold,
+	TextSize = 20,
+	TextWrapped = true,
+}, wheel)
+round(hub)
+
+local slotFolder = make("Folder", {}, wheel)
+
+local function fitScale()
+	local view = workspace.CurrentCamera.ViewportSize
+	return math.min(1, math.min(view.X, view.Y) / (SIZE + 40))
+end
+
+local function hubText()
+	return #PAGES > 1 and ("EMOTES\n" .. page .. "/" .. #PAGES .. "  [Q/E]") or "EMOTES"
+end
+
+local function getAnimator(humanoid)
+	return humanoid:FindFirstChildOfClass("Animator") or make("Animator", {}, humanoid)
+end
+
+local function loadTrack(animator, id)
+	local anim = Instance.new("Animation")
+	anim.AnimationId = "rbxassetid://" .. id
+	local ok, track = pcall(animator.LoadAnimation, animator, anim)
+	if ok then
+		return track
+	end
+	warn("Couldn't load animation", id, track)
+end
+
+local function stopEmote()
+	if moveConn then
+		moveConn:Disconnect()
+		moveConn = nil
+	end
+	if currentTrack then
+		currentTrack:Stop(0.2)
+		currentTrack = nil
+	end
+end
+
+local function playEmote(emote)
+	local char = player.Character
+	local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 or emote.id == 0 then
+		return
+	end
+
+	stopEmote()
+	local track = loadTrack(getAnimator(humanoid), emote.id)
+	if not track then
+		return
+	end
+	track.Priority = Enum.AnimationPriority.Action
+	track.Looped = emote.loop
+	track:Play(0.2)
+	track:AdjustSpeed(SPEEDS[emote.id] or 1)
+	currentTrack = track
+
+	if STOP_WHEN_MOVING then
+		moveConn = RunService.Heartbeat:Connect(function()
+			if humanoid.MoveDirection.Magnitude > 0 or humanoid.Jump then
+				stopEmote()
+			end
+		end)
+	end
+end
+
+local function makePreview(parent, id)
+	local char = player.Character
+	if not char or not char:FindFirstChild("HumanoidRootPart") then
+		return
+	end
+
+	local wasArchivable = char.Archivable
+	char.Archivable = true
+	local dummy = char:Clone()
+	char.Archivable = wasArchivable
+
+	for _, d in ipairs(dummy:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") or d:IsA("Sound") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = d.Name == "HumanoidRootPart"
+		end
+	end
+
+	local humanoid = dummy:FindFirstChildOfClass("Humanoid")
+	local root = dummy:FindFirstChild("HumanoidRootPart")
+	if not humanoid or not root then
+		dummy:Destroy()
+		return
+	end
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+
+	local viewport = make("ViewportFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(180, 180, 180),
+		LightColor = Color3.new(1, 1, 1),
+	}, parent)
+	round(viewport)
+
+	local world = make("WorldModel", {}, viewport)
+	dummy:PivotTo(CFrame.new())
+	dummy.Parent = world
+
+	local camera = make("Camera", { FieldOfView = 45 }, viewport)
+	camera.CFrame = CFrame.lookAt(Vector3.new(0, 0.3, -9), Vector3.new(0, -0.3, 0))
+	viewport.CurrentCamera = camera
+
+	local track = loadTrack(getAnimator(humanoid), id)
+	if track then
+		track.Looped = true
+		track:Play()
+		track:AdjustSpeed(SPEEDS[id] or 1)
+	end
+end
+
+local setOpen
+
+local function buildSlots()
+	slotFolder:ClearAllChildren()
+	hub.Text = hubText()
+
+	for i = 1, 8 do
+		local emote = PAGES[page][i] or { name = "Empty", id = 0 }
+		local angle = (i - 1) / 8 * math.pi * 2 - math.pi / 2
+
+		local button = make("TextButton", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, math.cos(angle) * RADIUS, 0.5, math.sin(angle) * RADIUS),
+			Size = UDim2.fromOffset(SLOT, SLOT),
+			BackgroundColor3 = BG,
+			BackgroundTransparency = 0.2,
+			AutoButtonColor = false,
+			Text = "",
+		}, slotFolder)
+		round(button)
+		local stroke = make("UIStroke", {
+			Color = ACCENT,
+			Thickness = 2,
+			Transparency = 0.7,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		}, button)
+
+		if emote.id ~= 0 then
+			makePreview(button, emote.id)
+		end
+
+		make("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -8),
+			Size = UDim2.new(0.8, 0, 0, 20),
+			BackgroundTransparency = 1,
+			Font = Enum.Font.GothamBold,
+			TextSize = 14,
+			TextColor3 = ACCENT,
+			TextStrokeTransparency = 0.3,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Text = emote.name,
+			ZIndex = 3,
+		}, button)
+
+		button.MouseEnter:Connect(function()
+			stroke.Transparency = 0
+			stroke.Thickness = 4
+			hub.Text = emote.name
+		end)
+		button.MouseLeave:Connect(function()
+			stroke.Transparency = 0.7
+			stroke.Thickness = 2
+			hub.Text = hubText()
+		end)
+		button.Activated:Connect(function()
+			if emote.id == 0 then
+				return
+			end
+			setOpen(false)
+			playEmote(emote)
+		end)
+	end
+end
+
+function setOpen(state)
+	isOpen = state
+	gui.Enabled = state
+	if state then
+		buildSlots()
+		scale.Scale = fitScale() * 0.7
+		TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back), { Scale = fitScale() }):Play()
+	else
+		slotFolder:ClearAllChildren()
+	end
+end
+
+UserInputService.InputBegan:Connect(function(input, typing)
+	if typing then
+		return
+	end
+	if input.KeyCode == TOGGLE_KEY then
+		setOpen(not isOpen)
+	elseif isOpen and #PAGES > 1 then
+		if input.KeyCode == Enum.KeyCode.Q then
+			page = (page - 2) % #PAGES + 1
+			buildSlots()
+		elseif input.KeyCode == Enum.KeyCode.E then
+			page = page % #PAGES + 1
+			buildSlots()
+		end
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	stopEmote()
+	setOpen(false)
+end)
