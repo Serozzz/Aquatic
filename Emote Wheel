@@ -24,8 +24,8 @@ local PAGES = {
 }
 -- speed per animation id: 1 = normal, 2 = double, 0.5 = half
 local SPEEDS = {
-	[75202452138001] = 1.325,
-	[99633345084990] = 0.435,
+	[75202452138001] = 1.325, -- Tenna Dance
+	[99633345084990] = 0.435, -- BirdBrain
 }
 local TOGGLE_KEY = Enum.KeyCode.B
 local STOP_WHEN_MOVING = false
@@ -150,8 +150,9 @@ local function playEmote(emote)
 	end
 	track.Priority = Enum.AnimationPriority.Action
 	track.Looped = emote.loop
-	track:Play(0.2)
-	track:AdjustSpeed(SPEEDS[emote.id] or 1)
+	local speed = SPEEDS[emote.id] or 1
+	track:Play(0.2, 1, speed)
+	print("[EmoteWheel] playing", emote.name, "at speed", speed)
 	currentTrack = track
 
 	if STOP_WHEN_MOVING then
