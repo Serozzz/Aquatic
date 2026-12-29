@@ -24,8 +24,8 @@ local PAGES = {
 }
 -- speed per animation id: 1 = normal, 2 = double, 0.5 = half
 local SPEEDS = {
-	[75202452138001] = 1.525, -- Tenna Dance
-	[99633345084990] = 0.235, -- BirdBrain
+	[75202452138001] = 1.475, -- Tenna Dance
+	[99633345084990] = 0.305, -- BirdBrain
 }
 local TOGGLE_KEY = Enum.KeyCode.B
 local STOP_WHEN_MOVING = false
