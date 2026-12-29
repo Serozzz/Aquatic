@@ -296,7 +296,7 @@ UserInputService.InputBegan:Connect(function(input, typing)
 	if typing then
 		return
 	end
-	if input.KeyCode == STOP_KEY then
+	if input.KeyCode == STOP_KEY or input.KeyCode == Enum.KeyCode.LeftAlt then
 		stopEmote()
 	elseif input.KeyCode == TOGGLE_KEY then
 		setOpen(not isOpen)
