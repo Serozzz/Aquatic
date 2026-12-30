@@ -11,7 +11,7 @@ local player = Players.LocalPlayer
 ---------------- EDIT YOUR EMOTES HERE ----------------
 local PAGES = {
 	{
-		{ name = "Gangnum Style", id = 71458103403572, loop = true },
+		{ name = "Gangnam Style", id = 71458103403572, loop = true },
 		{ name = "Tenna Dance", id = 75202452138001, loop = true },
 		{ name = "Kemusan Dance", id = 111821486533438, loop = true },
 		{ name = "Dia Delicia", id = 115314801778772, loop = true },
